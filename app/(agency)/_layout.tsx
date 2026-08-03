@@ -3,7 +3,13 @@ import { Ionicons } from "@expo/vector-icons";
 
 export default function Layout() {
   return (
-    <Tabs screenOptions={{ headerShown: false }}>
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: "#2563EB",
+      }}
+    >
+      {/* Home */}
       <Tabs.Screen
         name="index"
         options={{
@@ -18,6 +24,7 @@ export default function Layout() {
         }}
       />
 
+      {/* Products */}
       <Tabs.Screen
         name="products"
         options={{
@@ -32,6 +39,7 @@ export default function Layout() {
         }}
       />
 
+      {/* Add Product */}
       <Tabs.Screen
         name="add-product"
         options={{
@@ -46,6 +54,7 @@ export default function Layout() {
         }}
       />
 
+      {/* Orders */}
       <Tabs.Screen
         name="orders"
         options={{
@@ -60,6 +69,7 @@ export default function Layout() {
         }}
       />
 
+      {/* Profile */}
       <Tabs.Screen
         name="profile"
         options={{
@@ -73,6 +83,30 @@ export default function Layout() {
           ),
         }}
       />
+
+      {/* Hidden Screens */}
+
+      <Tabs.Screen
+        name="edit-product"
+        options={{
+          href: null,
+        }}
+      />
+
+      <Tabs.Screen
+        name="shops"
+        options={{
+          href: null,
+        }}
+      />
+
+      <Tabs.Screen
+  name="orders/[id]"
+  options={{
+    href: null,
+  }}
+/>
+
     </Tabs>
   );
 }

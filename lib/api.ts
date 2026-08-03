@@ -11,179 +11,46 @@ const API_URL =
 
 export const api = axios.create({
   baseURL: API_URL,
-  timeout: 15000,
+  timeout: 30000,
   headers: {
-    "Content-Type": "application/json",
     Accept: "application/json",
+    "Content-Type": "application/json",
   },
 });
-
-// ======================
-// REQUEST INTERCEPTOR
-// ======================
 
 api.interceptors.request.use(
   async (
     config: InternalAxiosRequestConfig,
   ) => {
-    try {
-      const token =
-        await storage.getToken();
+    const token = await storage.getToken();
 
-      if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
-      }
-
-      console.log("");
-      console.log(
-        "======================================",
-      );
-      console.log(
-        `🚀 ${config.method?.toUpperCase()} ${config.baseURL}${config.url}`,
-      );
-      console.log(
-        "Authorization:",
-        token
-          ? "Bearer Token Attached"
-          : "No Token",
-      );
-      console.log(
-        "======================================",
-      );
-
-      return config;
-    } catch (error) {
-      console.log(
-        "❌ Request Interceptor Error",
-        error,
-      );
-
-      return Promise.reject(error);
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
     }
+
+    return config;
   },
   (error) => Promise.reject(error),
 );
 
-// ======================
-// RESPONSE INTERCEPTOR
-// ======================
+let loggingOut = false;
 
 api.interceptors.response.use(
-  (response) => {
-    console.log("");
-    console.log(
-      "======================================",
-    );
-    console.log(
-      `✅ ${response.status} ${response.config.url}`,
-    );
-    console.log(
-      "======================================",
-    );
+  (response) => response,
 
-    return response;
-  },
+  async (error: AxiosError) => {
+    const status = error.response?.status;
 
-  async (error: AxiosError<any>) => {
-    console.log("");
-    console.log(
-      "======================================",
-    );
-    console.log("❌ API REQUEST FAILED");
-    console.log(
-      "URL:",
-      `${API_URL}${error.config?.url}`,
-    );
-    console.log(
-      "Method:",
-      error.config?.method?.toUpperCase(),
-    );
-    console.log(
-      "Status:",
-      error.response?.status,
-    );
-    console.log(
-      "Response:",
-      error.response?.data,
-    );
-    console.log(
-      "Message:",
-      error.message,
-    );
-    console.log(
-      "======================================",
-    );
+    if (status === 401 && !loggingOut) {
+      loggingOut = true;
 
-    // Login failed
-    if (
-      error.response?.status === 401 &&
-      error.config?.url === "/auth/login"
-    ) {
-      console.log(
-        "🔒 Invalid login credentials",
-      );
-
-      await storage.clear();
-    }
-
-    // Session expired
-    if (
-      error.response?.status === 401 &&
-      error.config?.url !== "/auth/login"
-    ) {
-      console.log(
-        "⚠️ Session expired",
-      );
-    }
-
-    // Forbidden
-    if (error.response?.status === 403) {
-      console.log(
-        "⛔ Access denied",
-      );
-    }
-
-    // Not Found
-    if (error.response?.status === 404) {
-      console.log(
-        "📄 Resource not found",
-      );
-    }
-
-    // Validation Error
-    if (error.response?.status === 422) {
-      console.log(
-        "📝 Validation failed",
-      );
-    }
-
-    // Internal Server Error
-    if (error.response?.status === 500) {
-      console.log(
-        "💥 Internal server error",
-      );
-    }
-
-    // Timeout
-    if (
-      error.code === "ECONNABORTED"
-    ) {
-      console.log(
-        "⌛ Request timeout",
-      );
-    }
-
-    // Network Error
-    if (
-      error.message === "Network Error"
-    ) {
-      console.log(
-        "🌐 Unable to connect to API server",
-      );
-      console.log(
-        "Server:",
-        API_URL,
-      );
+      try {
+        await storage.logout();
+      } finally {
+        setTimeout(() => {
+          loggingOut = false;
+        }, 500);
+      }
     }
 
     return Promise.reject(error);

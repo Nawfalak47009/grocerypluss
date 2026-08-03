@@ -7,9 +7,10 @@ import {
 interface Props {
   label: string;
   value: string;
-  placeholder: string;
+  placeholder?: string;
+  onChangeText: (text: string) => void;
   secureTextEntry?: boolean;
-  onChangeText: (value: string) => void;
+  multiline?: boolean;
 }
 
 export default function Input({

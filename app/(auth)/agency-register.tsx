@@ -1,7 +1,8 @@
 import { router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Alert,
+  Animated,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -16,6 +17,43 @@ import { registerAgency } from "@/services/auth";
 
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
+
+function AnimatedSection({
+  index,
+  children,
+}: {
+  index: number;
+  children: React.ReactNode;
+}) {
+  const opacity = useRef(new Animated.Value(0)).current;
+  const translateY = useRef(new Animated.Value(18)).current;
+
+  useEffect(() => {
+    Animated.sequence([
+      Animated.delay(index * 90),
+      Animated.parallel([
+        Animated.timing(opacity, {
+          toValue: 1,
+          duration: 340,
+          useNativeDriver: true,
+        }),
+        Animated.spring(translateY, {
+          toValue: 0,
+          friction: 8,
+          tension: 55,
+          useNativeDriver: true,
+        }),
+      ]),
+    ]).start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return (
+    <Animated.View style={{ opacity, transform: [{ translateY }] }}>
+      {children}
+    </Animated.View>
+  );
+}
 
 export default function AgencyRegister() {
   const [loading, setLoading] =
@@ -45,6 +83,9 @@ export default function AgencyRegister() {
   const [category, setCategory] =
     useState("");
 
+    const [description, setDescription] =
+  useState("");
+
   const [password, setPassword] =
     useState("");
 
@@ -52,6 +93,71 @@ export default function AgencyRegister() {
     confirmPassword,
     setConfirmPassword,
   ] = useState("");
+
+  // ----- Animation refs (visual only, no logic touched) -----
+  const badgeScale = useRef(new Animated.Value(0)).current;
+  const headingOpacity = useRef(new Animated.Value(0)).current;
+  const headingTranslateY = useRef(new Animated.Value(16)).current;
+  const glowPulse = useRef(new Animated.Value(0)).current;
+  const cardOpacity = useRef(new Animated.Value(0)).current;
+  const cardTranslateY = useRef(new Animated.Value(26)).current;
+
+  useEffect(() => {
+    Animated.sequence([
+      Animated.spring(badgeScale, {
+        toValue: 1,
+        friction: 5,
+        tension: 60,
+        useNativeDriver: true,
+      }),
+      Animated.parallel([
+        Animated.timing(headingOpacity, {
+          toValue: 1,
+          duration: 380,
+          useNativeDriver: true,
+        }),
+        Animated.timing(headingTranslateY, {
+          toValue: 0,
+          duration: 380,
+          useNativeDriver: true,
+        }),
+      ]),
+      Animated.parallel([
+        Animated.timing(cardOpacity, {
+          toValue: 1,
+          duration: 380,
+          useNativeDriver: true,
+        }),
+        Animated.spring(cardTranslateY, {
+          toValue: 0,
+          friction: 8,
+          tension: 50,
+          useNativeDriver: true,
+        }),
+      ]),
+    ]).start();
+
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(glowPulse, {
+          toValue: 1,
+          duration: 2800,
+          useNativeDriver: true,
+        }),
+        Animated.timing(glowPulse, {
+          toValue: 0,
+          duration: 2800,
+          useNativeDriver: true,
+        }),
+      ])
+    ).start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const glowScale = glowPulse.interpolate({
+    inputRange: [0, 1],
+    outputRange: [1, 1.18],
+  });
 
   const onSubmit = async () => {
     try {
@@ -87,8 +193,7 @@ export default function AgencyRegister() {
 
         return;
       }
-
-     const response =
+const response =
   await registerAgency({
     agencyName,
     ownerName,
@@ -98,9 +203,9 @@ export default function AgencyRegister() {
     gst,
     pan,
     category,
+    description,
     password,
   });
-
 console.log(
   "REGISTER RESPONSE:",
   response
@@ -138,180 +243,249 @@ router.replace({
       keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}
     >
       <ScrollView
-        contentContainerStyle={{ paddingBottom: 40 }}
+        contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Decorative gradient header */}
+        {/* Decorative gradient header — now colorful & animated */}
         <LinearGradient
-          colors={["#0F172A", "#1E293B"]}
+          colors={["#0F172A", "#134E4A", "#15803D", "#22C55E"]}
+          locations={[0, 0.35, 0.7, 1]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
           style={styles.hero}
         >
-          <View style={styles.decorCircleLarge} />
+          <Animated.View
+            style={[
+              styles.decorCircleLarge,
+              { transform: [{ scale: glowScale }] },
+            ]}
+          />
           <View style={styles.decorCircleSmall} />
           <View style={styles.decorRing} />
 
-          <View style={styles.logoRow}>
+          <Animated.View
+            style={[
+              styles.logoRow,
+              { transform: [{ scale: badgeScale }] },
+            ]}
+          >
             <View style={styles.logoBadge}>
               <MaterialCommunityIcons
                 name="cart-variant"
                 size={20}
-                color="#22C55E"
+                color="#4ADE80"
               />
             </View>
             <Text style={styles.logo}>
-              Grocery<Text style={{ color: "#22C55E" }}>+</Text>
+              Grocery<Text style={{ color: "#4ADE80" }}>+</Text>
             </Text>
-          </View>
+          </Animated.View>
 
-          <Text style={styles.heading}>Agency Registration</Text>
+          <Animated.Text
+            style={[
+              styles.heading,
+              {
+                opacity: headingOpacity,
+                transform: [{ translateY: headingTranslateY }],
+              },
+            ]}
+          >
+            Agency Registration
+          </Animated.Text>
 
-          <Text style={styles.subtitle}>
+          <Animated.Text
+            style={[
+              styles.subtitle,
+              {
+                opacity: headingOpacity,
+                transform: [{ translateY: headingTranslateY }],
+              },
+            ]}
+          >
             Register your business and connect with grocery shops
             across India
-          </Text>
+          </Animated.Text>
         </LinearGradient>
 
         <View style={styles.content}>
           <View style={styles.cardGlow} />
 
-          <View style={styles.card}>
+          <Animated.View
+            style={[
+              styles.card,
+              {
+                opacity: cardOpacity,
+                transform: [{ translateY: cardTranslateY }],
+              },
+            ]}
+          >
             {/* Section: Business Info */}
-            <View style={styles.sectionHeader}>
-              <View style={[styles.sectionIcon, { backgroundColor: "#DBEAFE" }]}>
-                <Ionicons name="business-outline" size={16} color="#2563EB" />
+            <AnimatedSection index={0}>
+              <View style={styles.sectionHeader}>
+                <LinearGradient
+                  colors={["#DBEAFE", "#BFDBFE"]}
+                  style={styles.sectionIcon}
+                >
+                  <Ionicons name="business-outline" size={16} color="#2563EB" />
+                </LinearGradient>
+                <Text style={styles.sectionTitle}>Business Information</Text>
               </View>
-              <Text style={styles.sectionTitle}>Business Information</Text>
-            </View>
 
-            <View style={styles.fieldGroup}>
-              <Input
-                label="Agency Name"
-                value={agencyName}
-                placeholder="Balaji Agencies"
-                onChangeText={setAgencyName}
-              />
+              <View style={styles.fieldGroup}>
+                <Input
+                  label="Agency Name"
+                  value={agencyName}
+                  placeholder="Balaji Agencies"
+                  onChangeText={setAgencyName}
+                />
 
-              <Input
-                label="Owner Name"
-                value={ownerName}
-                placeholder="Owner Name"
-                onChangeText={setOwnerName}
-              />
+                <Input
+                  label="Owner Name"
+                  value={ownerName}
+                  placeholder="Owner Name"
+                  onChangeText={setOwnerName}
+                />
 
-              <Input
-                label="Category"
-                value={category}
-                placeholder="Snacks, Dairy, Oils"
-                onChangeText={setCategory}
-              />
-            </View>
+                <Input
+                  label="Category"
+                  value={category}
+                  placeholder="Snacks, Dairy, Oils"
+                  onChangeText={setCategory}
+                />
+
+                <Input
+  label="About Agency"
+  value={description}
+  placeholder="Tell customers about your agency"
+  onChangeText={setDescription}
+  multiline
+/>
+              </View>
+            </AnimatedSection>
 
             <View style={styles.divider} />
 
             {/* Section: Contact */}
-            <View style={styles.sectionHeader}>
-              <View style={[styles.sectionIcon, { backgroundColor: "#DCFCE7" }]}>
-                <Ionicons name="call-outline" size={16} color="#16A34A" />
+            <AnimatedSection index={1}>
+              <View style={styles.sectionHeader}>
+                <LinearGradient
+                  colors={["#DCFCE7", "#BBF7D0"]}
+                  style={styles.sectionIcon}
+                >
+                  <Ionicons name="call-outline" size={16} color="#16A34A" />
+                </LinearGradient>
+                <Text style={styles.sectionTitle}>Contact Details</Text>
               </View>
-              <Text style={styles.sectionTitle}>Contact Details</Text>
-            </View>
 
-            <View style={styles.fieldGroup}>
-              <Input
-                label="Email"
-                value={email}
-                placeholder="Email"
-                onChangeText={setEmail}
-              />
+              <View style={styles.fieldGroup}>
+                <Input
+                  label="Email"
+                  value={email}
+                  placeholder="Email"
+                  onChangeText={setEmail}
+                />
 
-              <Input
-                label="Phone"
-                value={phone}
-                placeholder="Phone Number"
-                onChangeText={setPhone}
-              />
+                <Input
+                  label="Phone"
+                  value={phone}
+                  placeholder="Phone Number"
+                  onChangeText={setPhone}
+                />
 
-              <Input
-                label="Address"
-                value={address}
-                placeholder="Business Address"
-                onChangeText={setAddress}
-              />
-            </View>
+                <Input
+                  label="Address"
+                  value={address}
+                  placeholder="Business Address"
+                  onChangeText={setAddress}
+                />
+              </View>
+            </AnimatedSection>
 
             <View style={styles.divider} />
 
             {/* Section: Tax / Legal IDs */}
-            <View style={styles.sectionHeader}>
-              <View style={[styles.sectionIcon, { backgroundColor: "#FEF3C7" }]}>
-                <Ionicons name="document-text-outline" size={16} color="#B45309" />
+            <AnimatedSection index={2}>
+              <View style={styles.sectionHeader}>
+                <LinearGradient
+                  colors={["#FEF3C7", "#FDE68A"]}
+                  style={styles.sectionIcon}
+                >
+                  <Ionicons name="document-text-outline" size={16} color="#B45309" />
+                </LinearGradient>
+                <Text style={styles.sectionTitle}>Tax & Legal Details</Text>
               </View>
-              <Text style={styles.sectionTitle}>Tax & Legal Details</Text>
-            </View>
 
-            <View style={styles.fieldGroup}>
-              <Input
-                label="GST"
-                value={gst}
-                placeholder="GST Number"
-                onChangeText={setGst}
-              />
+              <View style={styles.fieldGroup}>
+                <Input
+                  label="GST"
+                  value={gst}
+                  placeholder="GST Number"
+                  onChangeText={setGst}
+                />
 
-              <Input
-                label="PAN"
-                value={pan}
-                placeholder="PAN Number"
-                onChangeText={setPan}
-              />
-            </View>
+                <Input
+                  label="PAN"
+                  value={pan}
+                  placeholder="PAN Number"
+                  onChangeText={setPan}
+                />
+              </View>
+            </AnimatedSection>
 
             <View style={styles.divider} />
 
             {/* Section: Security */}
-            <View style={styles.sectionHeader}>
-              <View style={[styles.sectionIcon, { backgroundColor: "#EDE9FE" }]}>
-                <Ionicons name="lock-closed-outline" size={16} color="#7C3AED" />
+            <AnimatedSection index={3}>
+              <View style={styles.sectionHeader}>
+                <LinearGradient
+                  colors={["#EDE9FE", "#DDD6FE"]}
+                  style={styles.sectionIcon}
+                >
+                  <Ionicons name="lock-closed-outline" size={16} color="#7C3AED" />
+                </LinearGradient>
+                <Text style={styles.sectionTitle}>Account Security</Text>
               </View>
-              <Text style={styles.sectionTitle}>Account Security</Text>
-            </View>
 
-            <View style={styles.fieldGroup}>
-              <Input
-                label="Password"
-                value={password}
-                placeholder="Password"
-                secureTextEntry
-                onChangeText={setPassword}
-              />
+              <View style={styles.fieldGroup}>
+                <Input
+                  label="Password"
+                  value={password}
+                  placeholder="Password"
+                  secureTextEntry
+                  onChangeText={setPassword}
+                />
 
-              <Input
-                label="Confirm Password"
-                value={confirmPassword}
-                placeholder="Confirm Password"
-                secureTextEntry
-                onChangeText={setConfirmPassword}
-              />
-            </View>
+                <Input
+                  label="Confirm Password"
+                  value={confirmPassword}
+                  placeholder="Confirm Password"
+                  secureTextEntry
+                  onChangeText={setConfirmPassword}
+                />
+              </View>
+            </AnimatedSection>
 
-            <View style={{ marginTop: 8 }}>
-              <Button
-                title="Register Agency"
-                loading={loading}
-                onPress={onSubmit}
-              />
-            </View>
+            <AnimatedSection index={4}>
+              <View style={{ marginTop: 8 }}>
+                <Button
+                  title="Register Agency"
+                  loading={loading}
+                  onPress={onSubmit}
+                />
+              </View>
 
-            <View style={styles.footerRow}>
-              <Text style={styles.footer}>Already have an account?</Text>
-              <Text
-                onPress={() => router.push("/(auth)/login")}
-                style={styles.login}
-              >
-                Login Here
-              </Text>
-            </View>
-          </View>
+              <View style={styles.footerRow}>
+                <Text style={styles.footer}>Already have an account?</Text>
+                <Text
+                  onPress={() => router.push("/(auth)/login")}
+                  style={styles.login}
+                >
+                  Login Here
+                </Text>
+              </View>
+            </AnimatedSection>
+          </Animated.View>
 
           <View style={styles.noteRow}>
             <Ionicons
@@ -324,6 +498,9 @@ router.replace({
               before access is granted.
             </Text>
           </View>
+
+          {/* Extra spacer so the last field/button always clears the keyboard */}
+          <View style={{ height: 120 }} />
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -334,6 +511,11 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#F8FAFC",
+  },
+
+  scrollContent: {
+    paddingBottom: 60,
+    flexGrow: 1,
   },
 
   hero: {
@@ -350,7 +532,7 @@ const styles = StyleSheet.create({
     width: 200,
     height: 200,
     borderRadius: 100,
-    backgroundColor: "rgba(34,197,94,0.10)",
+    backgroundColor: "rgba(74,222,128,0.16)",
     top: -70,
     right: -50,
   },
@@ -360,7 +542,7 @@ const styles = StyleSheet.create({
     width: 110,
     height: 110,
     borderRadius: 55,
-    backgroundColor: "rgba(37,99,235,0.14)",
+    backgroundColor: "rgba(96,165,250,0.16)",
     bottom: -30,
     left: -30,
   },
@@ -371,7 +553,7 @@ const styles = StyleSheet.create({
     height: 70,
     borderRadius: 35,
     borderWidth: 2,
-    borderColor: "rgba(255,255,255,0.08)",
+    borderColor: "rgba(255,255,255,0.10)",
     bottom: 10,
     right: 40,
   },
@@ -386,7 +568,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 10,
-    backgroundColor: "rgba(34,197,94,0.15)",
+    backgroundColor: "rgba(74,222,128,0.18)",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -406,7 +588,7 @@ const styles = StyleSheet.create({
 
   subtitle: {
     marginTop: 8,
-    color: "#94A3B8",
+    color: "#E2E8F0",
     lineHeight: 20,
     fontSize: 13.5,
     maxWidth: 300,
@@ -423,8 +605,8 @@ const styles = StyleSheet.create({
     left: 40,
     right: 40,
     height: 160,
-    backgroundColor: "#2563EB",
-    opacity: 0.05,
+    backgroundColor: "#22C55E",
+    opacity: 0.06,
     borderRadius: 40,
   },
 

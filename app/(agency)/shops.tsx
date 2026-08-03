@@ -106,11 +106,11 @@ if (!user) {
                 styles.iconContainer
               }
             >
-              <Ionicons
-                name="storefront"
-                size={30}
-                color="#2563EB"
-              />
+    <Ionicons
+  name="business-outline"
+  size={80}
+  color="#CBD5E1"
+/>
             </View>
 
             <View

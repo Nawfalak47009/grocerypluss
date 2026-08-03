@@ -9,23 +9,38 @@ import { storage } from "@/lib/storage";
 
 export default function Splash() {
   useEffect(() => {
-    async function check() {
-      const token =
-        await storage.getToken();
+    const check = async () => {
+      try {
+        const token = await storage.getToken();
+        const user = await storage.getUser();
 
-      /**
-       * Later:
-       *
-       * Decode JWT
-       * Check role
-       */
+        // Not logged in
+        if (!token || !user) {
+          router.replace("/");
+          return;
+        }
 
-      if (token) {
-        router.replace("/(shop)");
-      } else {
+        // Logged in
+        if (user.role === "AGENCY") {
+          router.replace("/(agency)");
+          return;
+        }
+
+        if (user.role === "SHOP") {
+          router.replace("/(shop)");
+          return;
+        }
+
+        // Unknown role
+        await storage.logout();
+        router.replace("/");
+      } catch (error) {
+        console.log(error);
+
+        await storage.logout();
         router.replace("/");
       }
-    }
+    };
 
     check();
   }, []);
@@ -36,9 +51,13 @@ export default function Splash() {
         flex: 1,
         justifyContent: "center",
         alignItems: "center",
+        backgroundColor: "#FFFFFF",
       }}
     >
-      <ActivityIndicator size="large" />
+      <ActivityIndicator
+        size="large"
+        color="#16A34A"
+      />
     </View>
   );
 }

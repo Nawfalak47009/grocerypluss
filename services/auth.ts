@@ -9,6 +9,7 @@ interface RegisterAgencyDto {
   gst: string;
   pan: string;
   category: string;
+  description?: string;
   password: string;
 }
 

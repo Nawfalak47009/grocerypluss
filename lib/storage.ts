@@ -41,10 +41,14 @@ export const storage = {
     );
   },
 
-  async clear() {
+  async logout() {
     await AsyncStorage.multiRemove([
       TOKEN_KEY,
       USER_KEY,
     ]);
+  },
+
+  async clear() {
+    await AsyncStorage.clear();
   },
 };

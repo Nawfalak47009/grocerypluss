@@ -1,8 +1,11 @@
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
   Image,
+  Platform,
   RefreshControl,
   StyleSheet,
   Text,
@@ -10,328 +13,210 @@ import {
   View,
 } from "react-native";
 
-import { router } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
-import { storage } from "@/lib/storage";
+import {
+  router,
+  useFocusEffect,
+} from "expo-router";
 
-import { getProducts } from "@/services/agency";
+import { Ionicons } from "@expo/vector-icons";
+
+import {
+  getProducts,
+  deleteProduct,
+} from "@/services/agency";
 
 export default function ProductsScreen() {
-  const [loading, setLoading] =
-    useState(true);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [products, setProducts] = useState<any[]>([]);
 
-  const [refreshing, setRefreshing] =
-    useState(false);
-
-  const [products, setProducts] =
-    useState<any[]>([]);
-
-  useEffect(() => {
-    fetchProducts();
-  }, []);
-
-  
-
-const fetchProducts = async () => {
-  try {
-    // Get logged-in agency
-    const user =
-  await storage.getUser();
-
-if (!user) {
-  console.log(
-    "No logged in user found.",
+  useFocusEffect(
+    useCallback(() => {
+      fetchProducts();
+    }, [])
   );
 
-  setLoading(false);
-  return;
-}
+  const fetchProducts = async () => {
+  try {
+    setLoading(true);
 
-    
-
-    // Fetch products for this agency
-    const data =
-      await getProducts(
-        user.id,
-      );
+    const data = await getProducts();
 
     setProducts(data);
   } catch (error) {
-    console.log(
-      "PRODUCTS ERROR:",
-      error,
+    console.log(error);
+
+    Alert.alert(
+      "Error",
+      "Unable to load products.",
     );
   } finally {
     setLoading(false);
   }
 };
 
-  const onRefresh =
-    async () => {
-      setRefreshing(true);
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await fetchProducts();
+    setRefreshing(false);
+  };
 
-      await fetchProducts();
-
-      setRefreshing(false);
-    };
+  const handleDelete = (id: string) => {
+    Alert.alert(
+      "Delete Product",
+      "Are you sure you want to delete this product?",
+      [
+        {
+          text: "Cancel",
+          style: "cancel",
+        },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await deleteProduct(id);
+              Alert.alert("Success", "Product deleted successfully.");
+              fetchProducts();
+            } catch (error: any) {
+              Alert.alert(
+                "Error",
+                error?.response?.data?.message ??
+                  "Unable to delete product."
+              );
+            }
+          },
+        },
+      ]
+    );
+  };
 
   if (loading) {
     return (
-      <View
-        style={
-          styles.loader
-        }
-      >
-        <ActivityIndicator
-          size="large"
-        />
-
-        <Text>
-          Loading Products...
-        </Text>
+      <View style={styles.loader}>
+        <ActivityIndicator size="large" color="#2E5E45" />
+        <Text style={styles.loaderText}>Loading products…</Text>
       </View>
     );
   }
 
   return (
-    <View
-      style={
-        styles.container
-      }
-    >
+    <View style={styles.container}>
       {/* Header */}
-
-      <View
-        style={
-          styles.header
-        }
-      >
+      <View style={styles.header}>
         <View>
-          <Text
-            style={
-              styles.heading
-            }
-          >
-            Products
-          </Text>
-
-          <Text
-            style={
-              styles.subtitle
-            }
-          >
-            Manage your
-            inventory
-          </Text>
+          <Text style={styles.eyebrow}>INVENTORY</Text>
+          <Text style={styles.heading}>Products</Text>
+          <Text style={styles.subtitle}>Manage your catalog</Text>
         </View>
 
         <TouchableOpacity
-          style={
-            styles.addButton
-          }
-          onPress={() =>
-            router.push(
-              "/(agency)/add-product",
-            )
-          }
+          style={styles.addButton}
+          activeOpacity={0.85}
+          onPress={() => router.push("/(agency)/add-product")}
         >
-          <Ionicons
-            name="add"
-            size={22}
-            color="#FFF"
-          />
+          <Ionicons name="add" size={22} color="#F7F4EE" />
         </TouchableOpacity>
       </View>
 
-      {/* Products Count */}
+      {/* Summary */}
+      <View style={styles.summaryCard}>
+        <View style={styles.summaryIconWrap}>
+          <Ionicons name="cube" size={24} color="#2E5E45" />
+        </View>
 
-      <View
-        style={
-          styles.summaryCard
-        }
-      >
-        <Ionicons
-          name="cube"
-          size={32}
-          color="#2563EB"
-        />
+        <View style={styles.summaryTextWrap}>
+          <Text style={styles.summaryTitle}>Total Products</Text>
+          <Text style={styles.summaryValue}>{products.length}</Text>
+        </View>
 
-        <View
-          style={{
-            marginLeft: 15,
-          }}
-        >
-          <Text
-            style={
-              styles.summaryTitle
-            }
-          >
-            Total Products
-          </Text>
-
-          <Text
-            style={
-              styles.summaryValue
-            }
-          >
-            {
-              products.length
-            }
-          </Text>
+        <View style={styles.summaryStamp}>
+          <Text style={styles.summaryStampText}>LEDGER</Text>
         </View>
       </View>
 
       {/* Products */}
-
       <FlatList
         data={products}
-        keyExtractor={(
-          item,
-        ) => item.id}
+        keyExtractor={(item) => item.id}
         refreshControl={
           <RefreshControl
-            refreshing={
-              refreshing
-            }
-            onRefresh={
-              onRefresh
-            }
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={["#2E5E45"]}
+            tintColor="#2E5E45"
           />
         }
-        showsVerticalScrollIndicator={
-          false
-        }
-        renderItem={({
-          item,
-        }) => (
-          <View
-            style={
-              styles.card
-            }
-          >
-            <Image
-              source={{
-                uri: item.image,
-              }}
-              style={
-                styles.image
-              }
-            />
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.listContent}
+        renderItem={({ item }) => (
+          <View style={styles.card}>
+            <Image source={{ uri: item.image }} style={styles.image} />
 
-            <View
-              style={{
-                flex: 1,
-                marginLeft: 15,
-              }}
-            >
-              <Text
-                style={
-                  styles.name
-                }
-              >
-                {
-                  item.name
-                }
+            <View style={styles.cardBody}>
+              <Text style={styles.name} numberOfLines={1}>
+                {item.name}
               </Text>
 
-              <Text
-                style={
-                  styles.description
-                }
-              >
-                1{" "}
-                {
-                  item.unit
-                }{" "}
-                =
-                {" "}
-                {
-                  item.quantityPerUnit
-                }
+              <Text style={styles.description}>
+                1 {item.unit} = {item.quantityPerUnit}
               </Text>
 
-              <Text
-                style={
-                  styles.price
-                }
-              >
-                ₹
-                {
-                  item.price
-                }
-              </Text>
+              <View style={styles.metaRow}>
+                <Text style={styles.price}>₹{item.price}</Text>
 
-              <View
-                style={
-                  styles.stockBadge
-                }
-              >
-                <Text
-                  style={
-                    styles.stockText
+                <View style={styles.stockBadge}>
+                  <View style={styles.stockDot} />
+                  <Text style={styles.stockText}>Stock {item.stock}</Text>
+                </View>
+              </View>
+
+              <View style={styles.divider} />
+
+              <View style={styles.actionsRow}>
+                <TouchableOpacity
+                  style={styles.editButton}
+                  activeOpacity={0.85}
+                  onPress={() =>
+                    router.push({
+                      pathname: "/(agency)/edit-product",
+                      params: { id: item.id },
+                    })
                   }
                 >
-                  Stock:
-                  {" "}
-                  {
-                    item.stock
-                  }
-                </Text>
+                  <Ionicons name="create-outline" size={15} color="#171310" />
+                  <Text style={styles.editButtonText}>Edit</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.deleteButton}
+                  activeOpacity={0.85}
+                  onPress={() => handleDelete(item.id)}
+                >
+                  <Ionicons name="trash-outline" size={15} color="#9C3B2E" />
+                  <Text style={styles.deleteButtonText}>Delete</Text>
+                </TouchableOpacity>
               </View>
             </View>
           </View>
         )}
         ListEmptyComponent={() => (
-          <View
-            style={
-              styles.emptyContainer
-            }
-          >
-            <Ionicons
-              name="cube-outline"
-              size={80}
-              color="#CBD5E1"
-            />
-
-            <Text
-              style={
-                styles.emptyTitle
-              }
-            >
-              No Products
-            </Text>
-
-            <Text
-              style={
-                styles.emptyText
-              }
-            >
-              Add your
-              first product
-              to start
-              selling.
+          <View style={styles.emptyContainer}>
+            <View style={styles.emptyIconCircle}>
+              <Ionicons name="cube-outline" size={48} color="#B9AF9E" />
+            </View>
+            <Text style={styles.emptyTitle}>No Products Yet</Text>
+            <Text style={styles.emptyText}>
+              Add your first product to start building the catalog.
             </Text>
 
             <TouchableOpacity
-              style={
-                styles.emptyButton
-              }
-              onPress={() =>
-                router.push(
-                  "/(agency)/add-product",
-                )
-              }
+              style={styles.emptyButton}
+              activeOpacity={0.85}
+              onPress={() => router.push("/(agency)/add-product")}
             >
-              <Text
-                style={{
-                  color:
-                    "#FFF",
-                  fontWeight:
-                    "700",
-                }}
-              >
-                Add Product
-              </Text>
+              <Ionicons name="add" size={18} color="#F7F4EE" />
+              <Text style={styles.emptyButtonText}>Add Product</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -340,218 +225,323 @@ if (!user) {
   );
 }
 
-const styles =
-  StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor:
-        "#F8FAFC",
-      padding: 20,
-    },
+const MONO = Platform.select({
+  ios: "Menlo",
+  android: "monospace",
+  default: "monospace",
+});
 
-    loader: {
-      flex: 1,
-      justifyContent:
-        "center",
-      alignItems:
-        "center",
-    },
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#F7F4EE",
+    paddingHorizontal: 20,
+  },
 
-    header: {
-      marginTop: 50,
+  loader: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#F7F4EE",
+    gap: 10,
+  },
 
-      flexDirection:
-        "row",
+  loaderText: {
+    color: "#6B655D",
+    fontSize: 14,
+  },
 
-      justifyContent:
-        "space-between",
+  header: {
+    marginTop: 56,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+  },
 
-      alignItems:
-        "center",
-    },
+  eyebrow: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: "#2E5E45",
+    letterSpacing: 1.4,
+    marginBottom: 6,
+  },
 
-    heading: {
-      fontSize: 32,
-      fontWeight:
-        "700",
-      color:
-        "#0F172A",
-    },
+  heading: {
+    fontSize: 28,
+    fontWeight: "800",
+    color: "#171310",
+    letterSpacing: -0.6,
+  },
 
-    subtitle: {
-      color:
-        "#64748B",
-      marginTop: 4,
-    },
+  subtitle: {
+    color: "#6B655D",
+    marginTop: 4,
+    fontSize: 14,
+  },
 
-    addButton: {
-      width: 50,
-      height: 50,
+  addButton: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: "#171310",
+    justifyContent: "center",
+    alignItems: "center",
+    marginTop: 4,
+    shadowColor: "#171310",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 4,
+  },
 
-      borderRadius: 15,
+  summaryCard: {
+    marginTop: 22,
+    marginBottom: 18,
+    backgroundColor: "#FFFFFF",
+    padding: 18,
+    borderRadius: 18,
+    flexDirection: "row",
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#EAE3D6",
+    shadowColor: "#171310",
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.04,
+    shadowRadius: 12,
+    elevation: 2,
+  },
 
-      backgroundColor:
-        "#2563EB",
+  summaryIconWrap: {
+    width: 50,
+    height: 50,
+    borderRadius: 14,
+    backgroundColor: "#EAF2ED",
+    justifyContent: "center",
+    alignItems: "center",
+  },
 
-      justifyContent:
-        "center",
+  summaryTextWrap: {
+    marginLeft: 14,
+    flex: 1,
+  },
 
-      alignItems:
-        "center",
-    },
+  summaryTitle: {
+    color: "#6B655D",
+    fontSize: 12,
+    fontWeight: "600",
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+  },
 
-    summaryCard: {
-      marginTop: 25,
+  summaryValue: {
+    fontSize: 26,
+    fontWeight: "800",
+    color: "#171310",
+    marginTop: 2,
+    fontFamily: MONO,
+  },
 
-      backgroundColor:
-        "#FFFFFF",
+  summaryStamp: {
+    borderWidth: 1,
+    borderColor: "#D9CFBC",
+    borderStyle: "dashed",
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    transform: [{ rotate: "-4deg" }],
+  },
 
-      padding: 20,
+  summaryStampText: {
+    fontSize: 9,
+    fontWeight: "700",
+    letterSpacing: 1,
+    color: "#B9AF9E",
+  },
 
-      borderRadius: 20,
+  listContent: {
+    paddingBottom: 24,
+  },
 
-      flexDirection:
-        "row",
+  card: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 18,
+    padding: 14,
+    flexDirection: "row",
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: "#EAE3D6",
+    shadowColor: "#171310",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.04,
+    shadowRadius: 10,
+    elevation: 2,
+  },
 
-      alignItems:
-        "center",
+  image: {
+    width: 88,
+    height: 88,
+    borderRadius: 14,
+    backgroundColor: "#F0EAE0",
+  },
 
-      marginBottom: 20,
+  cardBody: {
+    flex: 1,
+    marginLeft: 14,
+  },
 
-      elevation: 4,
-    },
+  name: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#171310",
+  },
 
-    summaryTitle: {
-      color:
-        "#64748B",
-    },
+  description: {
+    marginTop: 3,
+    color: "#6B655D",
+    fontSize: 13,
+  },
 
-    summaryValue: {
-      fontSize: 28,
-      fontWeight:
-        "700",
+  metaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: 10,
+  },
 
-      color:
-        "#0F172A",
-    },
+  price: {
+    fontSize: 18,
+    fontWeight: "800",
+    color: "#2E5E45",
+    fontFamily: MONO,
+    letterSpacing: -0.3,
+  },
 
-    card: {
-      backgroundColor:
-        "#FFFFFF",
+  stockBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#F7F4EE",
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "#EAE3D6",
+  },
 
-      borderRadius: 20,
+  stockDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "#2E5E45",
+    marginRight: 6,
+  },
 
-      padding: 15,
+  stockText: {
+    color: "#3F3A34",
+    fontWeight: "600",
+    fontSize: 11,
+  },
 
-      flexDirection:
-        "row",
+  divider: {
+    height: 1,
+    backgroundColor: "#F0EAE0",
+    marginTop: 12,
+    marginBottom: 10,
+  },
 
-      marginBottom: 15,
+  actionsRow: {
+    flexDirection: "row",
+    gap: 8,
+  },
 
-      elevation: 3,
-    },
+  editButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#F7F4EE",
+    borderWidth: 1,
+    borderColor: "#DFD8CB",
+    paddingVertical: 7,
+    paddingHorizontal: 13,
+    borderRadius: 10,
+  },
 
-    image: {
-      width: 100,
-      height: 100,
+  deleteButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#FBEEEA",
+    borderWidth: 1,
+    borderColor: "#F0D9CF",
+    paddingVertical: 7,
+    paddingHorizontal: 13,
+    borderRadius: 10,
+  },
 
-      borderRadius: 20,
+  editButtonText: {
+    color: "#171310",
+    marginLeft: 6,
+    fontWeight: "600",
+    fontSize: 13,
+  },
 
-      backgroundColor:
-        "#E2E8F0",
-    },
+  deleteButtonText: {
+    color: "#9C3B2E",
+    marginLeft: 6,
+    fontWeight: "600",
+    fontSize: 13,
+  },
 
-    name: {
-      fontSize: 18,
-      fontWeight:
-        "700",
+  emptyContainer: {
+    marginTop: 80,
+    alignItems: "center",
+    paddingHorizontal: 20,
+  },
 
-      color:
-        "#0F172A",
-    },
+  emptyIconCircle: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1.5,
+    borderColor: "#DFD8CB",
+    borderStyle: "dashed",
+    justifyContent: "center",
+    alignItems: "center",
+  },
 
-    description: {
-      marginTop: 5,
-      color:
-        "#64748B",
-    },
+  emptyTitle: {
+    fontSize: 20,
+    fontWeight: "800",
+    color: "#171310",
+    marginTop: 18,
+  },
 
-    price: {
-      marginTop: 10,
+  emptyText: {
+    marginTop: 8,
+    textAlign: "center",
+    color: "#6B655D",
+    fontSize: 14,
+    lineHeight: 20,
+  },
 
-      fontSize: 20,
+  emptyButton: {
+    marginTop: 20,
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#171310",
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 12,
+    shadowColor: "#171310",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 4,
+  },
 
-      fontWeight:
-        "700",
-
-      color:
-        "#2563EB",
-    },
-
-    stockBadge: {
-      marginTop: 10,
-
-      alignSelf:
-        "flex-start",
-
-      backgroundColor:
-        "#DCFCE7",
-
-      paddingHorizontal:
-        12,
-
-      paddingVertical:
-        5,
-
-      borderRadius: 20,
-    },
-
-    stockText: {
-      color:
-        "#16A34A",
-
-      fontWeight:
-        "600",
-    },
-
-    emptyContainer: {
-      marginTop: 100,
-
-      alignItems:
-        "center",
-    },
-
-    emptyTitle: {
-      fontSize: 24,
-
-      fontWeight:
-        "700",
-
-      marginTop: 15,
-    },
-
-    emptyText: {
-      marginTop: 10,
-
-      textAlign:
-        "center",
-
-      color:
-        "#64748B",
-    },
-
-    emptyButton: {
-      marginTop: 20,
-
-      backgroundColor:
-        "#2563EB",
-
-      paddingHorizontal:
-        20,
-
-      paddingVertical:
-        12,
-
-      borderRadius: 12,
-    },
-  });
+  emptyButtonText: {
+    color: "#F7F4EE",
+    fontWeight: "700",
+    marginLeft: 6,
+  },
+});
